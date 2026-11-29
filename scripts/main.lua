@@ -13,6 +13,7 @@
 --   --screen WxH        the size of the Program Manager window (default 800x600)
 --   --desktop           show the whole Windows 3.1 desktop instead of just
 --                       Program Manager's window
+--   --fullscreen        start full screen (F11 or Alt+Enter switches)
 --   --no-logo           skip the startup screen
 --   --test <file.lua>   run a test script instead
 --   --exit-after <ms>   quit after that long (tests)
@@ -27,7 +28,7 @@ do
         if k:sub(1, 2) == "--" then
             local name = k:sub(3)
             local v = a[i + 1]
-            if v and v:sub(1, 2) ~= "--" and name ~= "headless" and name ~= "fresh" and name ~= "desktop" and name ~= "no-logo" then
+            if v and v:sub(1, 2) ~= "--" and name ~= "headless" and name ~= "fresh" and name ~= "desktop" and name ~= "no-logo" and name ~= "fullscreen" then
                 opts[name] = v
                 i = i + 1
             else

@@ -5,7 +5,7 @@
 // input, files and a Lua 5.4 VM. Nothing from Windows 3.1 is compiled in or
 // shipped: PROGMAN.EXE and the rest are read from the user's own copy.
 //
-// Usage: progman31lua [--data <Windows 3.1 folder or setup disk>] [--scale N]
+// Usage: progman31lua [--data <Windows 3.1 folder or setup disk>] [--scale N] [--fullscreen]
 //                     [--scripts <dir>] [--headless] [other options read by scripts/main.lua]
 
 #include "host.h"
@@ -38,6 +38,7 @@ int main(int argc, char** argv) {
         if (a == "--headless") cfg.headless = true;
         else if (a == "--scripts" && i + 1 < argc) { scripts = argv[i + 1]; }
         else if (a == "--scale" && i + 1 < argc) { cfg.scale = std::atof(argv[i + 1]); }
+        else if (a == "--fullscreen") cfg.fullscreen = true;
         cfg.args.push_back(a);
     }
     if (const char* env = std::getenv("PROGMAN31LUA_SCRIPTS"); scripts.empty() && env) scripts = env;
