@@ -411,8 +411,10 @@ int h_window(lua_State* L) {
     g_surf[0]->px.assign(static_cast<size_t>(w) * h, 0);
     if (!g_win) {
         const double k = g_cfg->scale > 0 ? g_cfg->scale : 1.0;
+        Uint32 flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI;
+        if (g_cfg->fullscreen && !g_cfg->headless) flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
         g_win = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, static_cast<int>(w * k),
-                                 static_cast<int>(h * k), SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+                                 static_cast<int>(h * k), flags);
         if (!g_win) return luaL_error(L, "SDL_CreateWindow: %s", SDL_GetError());
         g_ren = SDL_CreateRenderer(g_win, -1, SDL_RENDERER_PRESENTVSYNC);
         if (!g_ren) g_ren = SDL_CreateRenderer(g_win, -1, SDL_RENDERER_SOFTWARE);
@@ -420,6 +422,29 @@ int h_window(lua_State* L) {
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
     }
     return 0;
+}
+// host.fullscreen([on]) -> whether the window is full screen (borderless at
+// the desktop's resolution). With no argument it switches; with one it sets.
+int h_fullscreen(lua_State* L) {
+    if (!g_win) { lua_pushboolean(L, 0); return 1; }
+    bool fs = (SDL_GetWindowFlags(g_win) & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN_DESKTOP;
+    const bool want = lua_isnoneornil(L, 1) ? !fs : lua_toboolean(L, 1) != 0;
+    if (want != fs && !g_cfg->headless) {
+        SDL_SetWindowFullscreen(g_win, want ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+        fs = want;
+    }
+    lua_pushboolean(L, fs);
+    return 1;
+}
+// host.display_size() -> w, h of the monitor the window is on (its desktop
+// mode: what full screen will be, before the window has caught up)
+int h_display_size(lua_State* L) {
+    SDL_DisplayMode m{};
+    const int d = g_win ? SDL_GetWindowDisplayIndex(g_win) : 0;
+    if (SDL_GetDesktopDisplayMode(d < 0 ? 0 : d, &m) != 0) { m.w = g_surf[0]->w; m.h = g_surf[0]->h; }
+    lua_pushinteger(L, m.w);
+    lua_pushinteger(L, m.h);
+    return 2;
 }
 int h_title(lua_State* L) {
     if (g_win) SDL_SetWindowTitle(g_win, luaL_checkstring(L, 1));
@@ -773,7 +798,7 @@ void openHostLibs(lua_State* L, HostConfig* cfg) {
     lua_setglobal(L, "fb");
 
     static const luaL_Reg hostf[] = {
-        {"window", h_window}, {"title", h_title}, {"window_size", h_window_size}, {"set_window_size", h_set_window_size},
+        {"window", h_window}, {"title", h_title}, {"fullscreen", h_fullscreen}, {"display_size", h_display_size}, {"window_size", h_window_size}, {"set_window_size", h_set_window_size},
         {"present", h_present}, {"pump", h_pump}, {"ticks", h_ticks}, {"sleep", h_sleep}, {"cursor", h_cursor},
         {"capture", h_capture}, {"read", h_read}, {"write", h_write}, {"stat", h_stat}, {"list", h_list},
         {"mkdir", h_mkdir}, {"remove", h_remove}, {"rename", h_rename}, {"disk_free", h_disk_free},

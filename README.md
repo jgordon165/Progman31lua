@@ -89,6 +89,9 @@ git-ignored, and release packages are checked for them.
 - **As a modern app**: the host window is Program Manager's frame. Its
   caption is the window's title bar, and resizing the window resizes
   Program Manager. `--desktop` shows the whole Windows 3.1 desktop instead.
+- **Full screen**: F11 or Alt+Enter (or `--fullscreen`), borderless at
+  the monitor's resolution, as in Raptua and OneMuastFall. Program Manager
+  fills the screen; with `--desktop` the 800x600 desktop is scaled up.
 
 Not there yet: Windows Help (`.HLP`), dropping files from Explorer onto a
 group, and the other Windows 3.1 accessories on the recompiler (the way
@@ -123,6 +126,8 @@ root of each drive (so a mounted Windows 3.1 CD or disk image is found).
 | `--screen WxH` | window size (default 800x600) |
 | `--no-logo` | skip the startup screen |
 | `--desktop` | the whole Windows 3.1 desktop instead of just Program Manager |
+| `--fullscreen` | start full screen, at the monitor's resolution (F11 or Alt+Enter switches) |
+| `--scale N` | the size of Windows' pixels; full screen picks 1 at 1920x1080, 2 at 2560x1440, 3 at 4K |
 | `--program <name>` | run another Windows 3.1 program instead of Program Manager (`--program CONTROL.EXE`) |
 | `--trace` | log every Windows call Program Manager makes |
 | `--dump <folder>` | write each recompiled block's Lua source there |

@@ -378,6 +378,7 @@ function user.init(cfg, sys)
     if type(cfg.opts.script) == "string" then user.script = assert(loadfile(cfg.opts.script))()
     elseif type(cfg.opts.script) == "table" then user.script = cfg.opts.script end
     user.appMode = not cfg.opts.desktop
+    user.isFullscreen = host.fullscreen and not host.headless and cfg.opts.fullscreen and true or false
     user.exitAfter = tonumber(cfg.opts["exit-after"])
     user.started = host.ticks()
     if sys.display then res.system[#res.system + 1] = sys.display end
@@ -873,8 +874,12 @@ local function runScript()
     while user.script and user.script[1] and now >= user.script[1].at do
         local st = table.remove(user.script, 1)
         if st.ev then
-            user.input[#user.input + 1] = {kind = st.ev[1], e = st.ev, t = host.ticks()}
-            if user.onInput then user.onInput(st.ev) end
+            if st.ev[1] == "key" and user.hotkey(st.ev) then
+                user.input[#user.input + 1] = {kind = "hotkey", e = st.ev, t = host.ticks()}
+            else
+                user.input[#user.input + 1] = {kind = st.ev[1], e = st.ev, t = host.ticks()}
+                if user.onInput then user.onInput(st.ev) end
+            end
         end
         if st.shot then
             user.dirty = true
@@ -907,6 +912,9 @@ function user.pumpHost(timeout)
             user.hostResized()
         elseif k == "expose" then
             user.dirty = true
+        elseif k == "key" and user.hotkey(e) then
+            -- the host's own keys (full screen); Windows doesn't see them
+            user.input[#user.input + 1] = {kind = "hotkey", e = e, t = host.ticks()}
         else
             user.input[#user.input + 1] = {kind = k, e = e, t = host.ticks()}
             if user.onInput then user.onInput(e) end
@@ -926,14 +934,32 @@ function user.pumpHost(timeout)
     return #evs
 end
 
+-- F11 and Alt+Enter switch full screen, as in the sister ports. Their key-up
+-- is swallowed too. (Tracks Alt itself: user.keys follows the queue.)
+local hostAlt, swallowUp = false, {}
+function user.hotkey(e)
+    local vk, down, rep = e[2], e[3] == 1, (e[4] or 0) ~= 0
+    if vk == 0x12 then hostAlt = down; return false end
+    if not down then
+        if swallowUp[vk] then swallowUp[vk] = nil; return true end
+        return false
+    end
+    if vk == 0x7A or (vk == 0x0D and hostAlt) then
+        if not rep and host.fullscreen then user.isFullscreen = host.fullscreen() end
+        swallowUp[vk] = true
+        return true
+    end
+    return false
+end
+
 function user.hostResized()
     local w, h = host.window_size()
     if not user.appMode or w < 100 or h < 80 then
         user.dirty = true
         return
     end
-    -- the screen follows the window, at the scale it was opened with
-    local k = user.cfg.opts.scale and tonumber(user.cfg.opts.scale) or 1
+    -- the screen follows the window, at its scale (boot.screenScale)
+    local k = require("boot").screenScale(w, h, user.cfg.opts, user.isFullscreen)
     local sw, sh = math.floor(w / k), math.floor(h / k)
     if sw == user.desktop.w and sh == user.desktop.h then user.dirty = true; return end
     fb.resize(0, sw, sh)
@@ -1255,6 +1281,10 @@ function user.translateInput(ev)
             user.altAlone = false
         end
         return {hwnd = target.handle, msg = msg, wp = vk, lp = lp, time = now, x = user.mouseX, y = user.mouseY}
+    end
+    if ev.kind == "hotkey" then
+        user.altAlone = false        -- Alt+Enter: Alt wasn't alone, no menu bar
+        return nil
     end
     if ev.kind == "char" then
         if user.keys[0x11] or user.keys[0x12] then return nil end   -- those come from TranslateMessage

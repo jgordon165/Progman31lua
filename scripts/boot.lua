@@ -110,6 +110,16 @@ local function noData(msg)
     return 1
 end
 
+-- The scale of the screen in a w x h window: --scale, or 1 in a window;
+-- full screen, a whole number that keeps the screen at least 800x600
+-- (1:1 at 1920x1080, 2x at 2560x1440, 3x at 4K).
+function boot.screenScale(w, h, opts, full)
+    local k = tonumber(opts.scale)
+    if k and k > 0 then return k end
+    if full then return math.max(1, math.min(w // 800, h // 600)) end
+    return 1
+end
+
 function boot.run(opts)
     local sw, sh = 800, 600
     if type(opts.screen) == "string" then
@@ -117,6 +127,16 @@ function boot.run(opts)
         if w then sw, sh = tonumber(w), tonumber(h) end
     end
     host.window(sw, sh, "Program Manager")
+    -- --fullscreen: Program Manager fills the monitor (--desktop keeps the
+    -- 800x600 desktop, scaled up)
+    if opts.fullscreen and not opts.desktop and not host.headless and host.fullscreen and host.fullscreen(true) then
+        local w, h = host.display_size()
+        local k = boot.screenScale(w, h, opts, true)
+        if w // k >= 640 and h // k >= 480 then
+            sw, sh = math.floor(w / k), math.floor(h / k)
+            host.window(sw, sh, "Program Manager")
+        end
+    end
     local started = host.ticks()
 
     local data = boot.findData(opts.data)

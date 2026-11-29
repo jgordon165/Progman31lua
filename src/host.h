@@ -12,6 +12,7 @@ struct HostConfig {
     std::vector<std::string> args;   // everything after the program name
     bool headless = false;           // no window: SDL's dummy video driver (tests)
     double scale = 1.0;
+    bool fullscreen = false;         // --fullscreen: borderless at the desktop resolution
 };
 
 void openHostLibs(lua_State* L, HostConfig* cfg);
